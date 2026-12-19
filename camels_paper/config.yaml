@@ -1,0 +1,97 @@
+# Settings for the paper scripts. Paths are relative to this folder: run every script from here.
+# Replace the run folder name with your own after retraining.
+
+# Extrapolation distance vs. NSE (hull_analysis.py)
+hull_analysis_k528_pca7_mean:
+  run_dir:         runs/lstm_camels_10ep_k528_h256_1411_185907
+  source:          extracted
+  state_tag:       pca7   # cn = full cell state, pca7 = PCA scores
+  test_file_years: "1980_1999"
+  test_start:      "1989-10-01"   # test period
+  output_dir:      runs/lstm_camels_10ep_k528_h256_1411_185907/paper_figures
+  nse_basin_col:   basin
+  nse_score_col:   NSE
+  max_hull_pts:    300   # training states used to build the hull
+  nse_min_filter:  0.0   # score test basins with NSE above this
+  n_bootstrap:     1000
+  loess_n_bootstrap: 500
+  max_volume_pts:  500
+  ci_level:        95
+  n_bins:          10
+  rng_seed:        42
+
+# Basin-identity probes (probe_basin_id.py)
+probe_basin_id_paper_k528:
+  run:             runs/lstm_camels_10ep_k528_h256_1411_185907
+  epoch:           10
+  test_file_years: "1980_1999"
+  states:          [cn, pca7]   # cn = full cell state, pca7 = PCA scores
+  probes:          [linear, mlp]
+  mlp_hidden:      128
+  epochs:          20
+  batch_size:      4096
+  lr:              1.0e-3
+  seed:            0
+  output_dir:      runs/lstm_camels_10ep_k528_h256_1411_185907/paper_figures/probe_basin_id
+
+# Prediction intervals (quantile_bands.py)
+quantile_bands_k528:
+  run:            runs/lstm_camels_10ep_k528_h256_1411_185907
+  epoch:          10
+  state_tag:      cn   # cn = full cell state, pca7 = PCA scores
+  file_years:     "1980_1999"   # years in the state file names
+  cloud_max_pts:  200000   # training days used to estimate the covariance
+  floor:          0.1   # mm/day, in the relative residual (obs - sim) / (sim + floor)
+  nse_min_filter: 0.0   # score test basins with NSE above this
+  extreme_percentiles: [95, 99]   # high-flow groups, percentiles of observed flow per basin
+  cqr:   # conformal calibration on the validation basins; null = off
+    period:   validation
+    modes:    [per_edge, symmetric]
+    split_sigma: 1.0   # separate calibration inside and beyond split_sigma x sqrt(state dimensions); null = off
+  variants:   # inputs of each interval model
+    sim:      [sim]
+    dist:     [dist]
+    sim_dist: [sim, dist]
+  mlp:
+    quantiles:      [0.05, 0.95]
+    hidden:         [64, 64]
+    epochs:         30
+    patience:       3
+    val_basin_frac: 0.2
+    weight_decay:   1.0e-5
+    batch_size:     4096
+    lr:             1.0e-3
+    seed:           0
+  seed:           0
+  output_dir:     runs/lstm_camels_10ep_k528_h256_1411_185907/quantile_bands_cn
+
+# Conformal baseline (mondrian_conformal.py)
+mondrian_conformal_k528:
+  bands_dir:      runs/lstm_camels_10ep_k528_h256_1411_185907/quantile_bands_cn   # output of quantile_bands.py
+  calibration:    cqr   # cqr = validation basins, fit = training basins
+  bin_by:         [sim, dist]   # simulated flow or state distance
+  split_sigma:    1.0   # separate calibration inside and beyond split_sigma x sqrt(state dimensions); null = off
+  floor:          0.1   # mm/day, in the relative residual (obs - sim) / (sim + floor)
+  n_bins:         10   # equal-count bins
+  quantiles:      [0.05, 0.95]
+  extreme_percentiles: [95, 99]   # high-flow groups, percentiles of observed flow per basin
+  compare:        [sim_cqr, dist_cqr, sim_dist_cqr]   # quantile_bands.py intervals scored alongside
+  output_dir:     runs/lstm_camels_10ep_k528_h256_1411_185907/mondrian_conformal_cn
+  figure_dir:     runs/lstm_camels_10ep_k528_h256_1411_185907/paper_figures
+
+# Rolling performance vs. state distance (perday_roll.py)
+perday_roll_k528:
+  run:          runs/lstm_camels_10ep_k528_h256_1411_185907
+  epoch:        10
+  state_tag:    pca7   # cn = full cell state, pca7 = PCA scores
+  modes:        [raw, std]   # raw states, and states standardised per basin
+  sigma_shrink: 0.1   # weight of the pooled variance
+  start_date:   "1980-10-01"   # reference years used to standardise test basins
+  ref_end:      "1989-09-30"
+  test_start:   "1989-10-01"   # test period
+  end_date:     "1999-09-30"
+  aggregate_days: 7   # block length
+  basins:   # panel order (a), (b), (c)
+    "06910800": "best NSE"
+    "08194200": "lowest positive NSE"
+    "12010000": ""

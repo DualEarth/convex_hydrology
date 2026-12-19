@@ -1,0 +1,89 @@
+# Figure settings. Analysis settings are in config.yaml.
+
+output:
+  formats:     [pdf]   # any of: pdf, png, svg — e.g. [pdf, png] to also get previews
+  dpi:         300     # raster formats, and any rasterized elements inside a PDF
+  embed_fonts: true    # TrueType (Type 42) fonts in the PDF: editable text, accepted by journals
+
+style:
+  seaborn_theme: whitegrid
+  font_size:     12
+  color:         steelblue
+  cmap:          viridis
+  point_alpha:   0.6
+  ci_alpha:      0.25
+  grid_alpha:    0.3
+
+# x-axis metrics, in plotting order; panel letters (a), (b), ... follow this order
+metrics:
+  - column: sum_distance_convex_hull
+    label:  "Sum of Extrapolated Dist. From Convex Hull (log)"
+  - column: sum_distance_hull_center
+    label:  "Sum Distance from Geometric Hull Center (log)"
+  - column: sum_mahalanobis_distance_extrapolated
+    label:  "Sum of Mahalanobis Dist. for Extrapolated States (log)"
+  - column: sum_mahalanobis_distance
+    label:  "Sum of Mahalanobis Dist. (log)"
+
+# one figure per metric: scatter + LOESS band | binned mean ± 1 SD
+single:
+  filename:             "NSE_vs_{column}_robust"
+  figsize:              [14, 5.5]
+  width_ratios:         [2, 1]
+  point_size:           40
+  line_width:           2.5
+  highlight_point_size: 100
+  reference_color:      blue
+  perturbed_color:      red
+  errorbar: {capsize: 5, elinewidth: 1.5, linewidth: 2, markersize: 7}
+
+# Panel figures, one row per metric. The x axis is log10 of the distance.
+panel:
+  figures:                   # output filename: metric columns (one row each), legend on/off
+    hull_analysis_panel:
+      metrics: [sum_distance_convex_hull, sum_distance_hull_center,
+                sum_mahalanobis_distance_extrapolated, sum_mahalanobis_distance]
+      legend:  false
+    hull_analysis_euclidean:
+      metrics: [sum_distance_convex_hull, sum_distance_hull_center]
+      legend:  true
+    hull_analysis_mahalanobis:
+      metrics: [sum_mahalanobis_distance_extrapolated, sum_mahalanobis_distance]
+      legend:  true
+  width:             6.0
+  row_height:        2.6
+  width_ratios:      [2, 1]
+  axis_label_size:   10
+  letter_position:   [-0.17, 1.02]
+  point_size:        18
+  line_width:        1.8
+  x_pad:             0.04    # log-x padding beyond the data, as a fraction of the row's decades
+  y_pad:             0.05    # NSE padding, as a fraction of the NSE range
+  legend_ncol:       3
+  legend_font_size:  8
+  median_nse_line:      {color: red,   linestyle: "--", linewidth: 1.0, zorder: 2}   # horizontal
+  median_distance_line: {color: black, linestyle: "--", linewidth: 1.0, zorder: 2}   # vertical
+  subplots_adjust: {left: 0.09, right: 0.99, top: 0.98, bottom: 0.06, hspace: 0.22, wspace: 0.05}
+  errorbar: {capsize: 3, elinewidth: 1.2, linewidth: 1.5, markersize: 4}
+
+# Figure of hull_analysis.py
+hull_mean:
+  figure: hull_analysis_mean      # output stem (pdf + _basin_metrics.csv + _bootstrap_summary.csv)
+  legend: true
+  metrics:                        # panel rows (a)-(d)
+    - column: mean_distance_convex_hull
+      label:  "Mean extrapolated distance from convex hull (log)"
+    - column: mean_mahalanobis_distance_extrapolated
+      label:  "Mean Mahalanobis distance, extrapolated days (log)"
+    - column: mean_distance_hull_center
+      label:  "Mean distance from train centroid (log)"
+    - column: mean_mahalanobis_distance
+      label:  "Mean Mahalanobis distance (log)"
+  panel:                          # overrides of the panel block above
+    width:            7.5
+    row_height:       3.0
+    axis_label_size:  12
+    legend_font_size: 12
+    legend_ncol:      2
+    letter_position:  [-0.16, 1.02]
+    subplots_adjust:  {left: 0.10, right: 0.99, top: 0.98, bottom: 0.06, hspace: 0.25, wspace: 0.05}
